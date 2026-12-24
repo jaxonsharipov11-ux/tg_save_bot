@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: telegram-arxiv-bot
+    runtime: python
+    plan: starter          # pullik: doimiy disk va uxlamaslik uchun shart
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    healthCheckPath: /health
+    disk:
+      name: arxiv-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DATA_DIR
+        value: /var/data
+      - key: WEB_USER
+        value: admin
+      - key: WEB_PASSWORD
+        generateValue: true
+      - key: HISTORY_LIMIT
+        value: "1000"
+      - key: MAX_MEDIA_MB
+        value: "15"
+      - key: BOT_TOKEN
+        sync: false
+      - key: OWNER_ID
+        sync: false
+      - key: API_ID
+        sync: false
+      - key: API_HASH
+        sync: false
+      - key: SESSION_STRING
+        sync: false
