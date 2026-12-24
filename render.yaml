@@ -1,36 +1,27 @@
 services:
   - type: web
-    name: telegram-arxiv-bot
+    name: tg_save_bot
     runtime: python
-    plan: starter          # pullik: doimiy disk va uxlamaslik uchun shart
-    region: frankfurt
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: python bot.py
     healthCheckPath: /health
-    disk:
-      name: arxiv-data
-      mountPath: /var/data
-      sizeGB: 5
     envVars:
-      - key: PYTHON_VERSION
-        value: "3.12.8"
-      - key: DATA_DIR
-        value: /var/data
+      - key: BOT_TOKEN
+        sync: 9030019020:AAHjtPbxAyB3lOW0v0JOWggO-9hXe7ie5Xk
+      - key: OWNER_ID
+        sync: 8098379405
+      - key: API_ID
+        sync: 30846095
+      - key: API_HASH
+        sync: 206ab2eae2b87cfc133ac1c94a89edd0
+      - key: SESSION_STRING
+        sync: 1ApWapzMBu7wwy7bQY2aMdEOmqA0sVTZqB07emNuJtCpMbclwW0ctrCsONy5i0KyVpssLn6Uuj-w-N4HpWLHHbOj-1bWoeJKaOjS7RV8RJQpjgYT47KOm0AK5nePE_PKtpI6PB6_brKOHR7MADWbPgi5o2KmO1ZzKUnLys5AltiFD0a-ipbzqXt7S326r-Hf993_Q88fNJep6YPqwa3bhS1dx06RrI5Tr3_77bLrpPrUzIzxrqxoOVumnsTTHHq13oTXPW3Fb6mvCWAXeh5Aq1AvO8jIl0wxx7fkHowk3AAU5_28CB02jr4F-0CPee0OvoGwRCd9ppGDAmeiz1Nk7MsK3ZqSjmG8=
       - key: WEB_USER
         value: admin
       - key: WEB_PASSWORD
-        generateValue: true
+        sync: j0xa13o8
       - key: HISTORY_LIMIT
-        value: "1000"
+        value: "200"
       - key: MAX_MEDIA_MB
         value: "15"
-      - key: BOT_TOKEN
-        sync: false
-      - key: OWNER_ID
-        sync: false
-      - key: API_ID
-        sync: false
-      - key: API_HASH
-        sync: false
-      - key: SESSION_STRING
-        sync: false

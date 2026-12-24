@@ -34,22 +34,29 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 # ----------------------------- SOZLAMALAR -----------------------------
-TOKEN = os.getenv("BOT_TOKEN", "9030019020:AAEgWXlBdcFsrYbQpu_0jrIoyOearu8JU2s")
-OWNER_ID = int(os.getenv("8098379405", "0"))  # sizning Telegram ID'ingiz
+TOKEN = os.getenv("BOT_TOKEN", "").strip()
+_owner = os.getenv("OWNER_ID", "").strip()
+OWNER_ID = int(_owner) if _owner.isdigit() else 0  # sizning Telegram ID'ingiz
 NOTIFY = os.getenv("NOTIFY", "1") == "1"  # yangi xabar kelganda bildirishnoma
 TZ = timezone(timedelta(hours=5))  # Toshkent vaqti
 # Render PORT beradi: serverda 0.0.0.0, kompyuterda faqat 127.0.0.1
 ON_SERVER = "PORT" in os.environ
 WEB_PORT = int(os.getenv("PORT") or os.getenv("WEB_PORT") or "8080")
 WEB_HOST = "0.0.0.0" if ON_SERVER else "127.0.0.1"
-WEB_USER = os.getenv("8098379405", "admin")
-WEB_PASSWORD = os.getenv("j0xa13o8", "")
+WEB_USER = os.getenv("WEB_USER", "admin").strip()
+WEB_PASSWORD = os.getenv("WEB_PASSWORD", "").strip()
 PUBLIC_URL = os.getenv("RENDER_EXTERNAL_URL") or f"http://localhost:{WEB_PORT}"
 CHATS_PER_PAGE = 8
 MSGS_PER_PAGE = 8
 
 BASE = Path(__file__).parent
 DATA_DIR = Path(os.getenv("DATA_DIR") or BASE)  # Render'da doimiy disk
+try:
+    (DATA_DIR / "media").mkdir(parents=True, exist_ok=True)
+except OSError:  # disk ulanmagan (bepul tarif): kod papkasiga yozamiz
+    logging.warning("DATA_DIR=%s ga yozib bo'lmadi, %s ishlatiladi", DATA_DIR, BASE)
+    DATA_DIR = BASE
+    os.environ["DATA_DIR"] = str(BASE)  # sync_all.py ham shu papkani ishlatsin
 MEDIA_DIR = DATA_DIR / "media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "arxiv.db"
@@ -57,6 +64,9 @@ DB_PATH = DATA_DIR / "arxiv.db"
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("arxiv")
+
+if not TOKEN or not OWNER_ID:
+    raise SystemExit("Render -> Environment ga BOT_TOKEN va OWNER_ID (faqat raqam) kiriting.")
 
 bot = Bot(TOKEN)
 dp = Dispatcher()
@@ -650,6 +660,14 @@ async def start_web():
         log.warning("Veb-ko'rinish ishga tushmadi (port band?): %s", e)
 
 
+async def report(text: str):
+    """Xato yoki holatni egasiga Telegram orqali yozadi."""
+    try:
+        await bot.send_message(OWNER_ID, trim(text, 1000))
+    except Exception as e:
+        log.warning("Egasiga yozib bo'lmadi: %s", e)
+
+
 # ----------------------- TARIX SINXRONI (sync_all.py) -----------------------
 async def start_sync():
     """API_ID/API_HASH berilgan bo'lsa tarixni yuklaydi. Xato botni to'xtatmaydi."""
@@ -664,21 +682,21 @@ async def start_sync():
         client = await sync_all.connect()
     except (Exception, SystemExit) as e:
         log.error("Tarix sinxroni ishga tushmadi: %s", e)
+        await report(f"⚠️ Tarix sinxroni ishga tushmadi: {type(e).__name__}: {e}")
         return None
 
     async def run():
         try:
             chats, msgs = await sync_all.backfill(client)
             await bot.send_message(OWNER_ID, f"✅ Tarix yuklandi: {chats} suhbat, {msgs} xabar.")
-        except Exception:
+        except Exception as e:
             log.exception("Tarixni yuklashda xato")
+            await report(f"⚠️ Tarixni yuklashda xato: {type(e).__name__}: {e}")
 
     return client, asyncio.create_task(run())
 
 
 async def main():
-    if OWNER_ID == 0 or TOKEN.startswith("BOT_TOKEN"):
-        raise SystemExit("BOT_TOKEN va OWNER_ID ni kiriting (README ga qarang).")
     await start_web()
     await bot.set_my_commands(
         [BotCommand(command="start", description="Suhbatlar ro'yxati"),

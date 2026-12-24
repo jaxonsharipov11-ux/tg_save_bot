@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Maxfiy va mahalliy fayllar
+session.txt
+*.session
+*.session-journal
+*.db
+*.db-shm
+*.db-wal
+media/
+
+venv/
+.env
+__pycache__/
+*.pyc
+*.db
+*.sqlite3
